@@ -1,0 +1,109 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中转站怎么计费：分组编号、倍率与账单核对</title>
+<meta name="description" content="中转站计费机制说明：倍率是什么意思、分组编号怎么读、缓存 token 与实际扣费的关系、账单突然变高怎么查、什么情况该换分组。">
+<meta name="keywords" content="中转站计费,api 中转 倍率,api 中转站 多少钱,中转站 账单,token 计费 中转,api 中转 便宜">
+<link rel="canonical" href="https://kuku-momo.github.io/relay-billing-guide/">
+<link rel="alternate" hreflang="zh-CN" href="https://kuku-momo.github.io/relay-billing-guide/">
+<link rel="alternate" hreflang="x-default" href="https://kuku-momo.github.io/relay-billing-guide/">
+<meta property="og:type" content="article"><meta property="og:title" content="中转站怎么计费：分组编号、倍率与账单核对">
+<meta property="og:description" content="中转站计费机制说明：倍率是什么意思、分组编号怎么读、缓存 token 与实际扣费的关系、账单突然变高怎么查、什么情况该换分组。"><meta property="og:url" content="https://kuku-momo.github.io/relay-billing-guide/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231f6feb'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>T</text></svg>">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"中转站怎么计费：倍率、分组编号与账单核对","description":"中转站计费机制说明：倍率是什么意思、分组编号怎么读、缓存 token 与实际扣费的关系、账单突然变高怎么查、什么情况该换分组。","inLanguage":"zh-CN","mainEntityOfPage":"https://kuku-momo.github.io/relay-billing-guide/","author":{"@type":"Organization","name":"TTapi"},"publisher":{"@context":"https://schema.org","@type":"Organization","name":"TTapi","url":"https://www.tt2066.top","sameAs":["https://ai.tt2066.top","https://t.me/ttpojia"]},"datePublished":"2026-12-12","dateModified":"2026-12-12"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"TTapi","item":"https://kuku-momo.github.io/"},{"@type":"ListItem","position":2,"name":"计费说明","item":"https://kuku-momo.github.io/relay-billing-guide/"}]}</script>
+<style>:root{--ink:#15202b;--mut:#5a6b7d;--line:#e2e8f0;--bg:#f7f9fc;--acc:#1f6feb;--acc2:#0b57d0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.78 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:840px;margin:0 auto;padding:0 22px 80px}
+header{background:#fff;border-bottom:1px solid var(--line);margin-bottom:28px}
+header .in{max-width:840px;margin:0 auto;padding:14px 22px;display:flex;gap:18px;align-items:center;font-size:14px}
+header a{color:var(--mut);text-decoration:none}header a:hover{color:var(--acc)}
+header .brand{font-weight:700;color:var(--ink);margin-right:auto}
+h1{font-size:30px;line-height:1.35;margin:26px 0 10px}
+h2{font-size:20px;margin:34px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:16.5px;margin:22px 0 6px}
+p,li{color:#2b3a4a}li{margin:5px 0}ul,ol{margin:10px 0 10px 22px}
+.lead{font-size:17px;color:var(--mut);margin-bottom:22px}
+code{background:#eef2f7;border:1px solid #dde5ee;border-radius:5px;padding:1px 6px;font-size:14px}
+pre{background:#0f172a;color:#dbe6f5;padding:14px 16px;border-radius:9px;overflow:auto;font:13.5px/1.65 ui-monospace,Consolas,monospace}
+pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef3f9;font-weight:600}
+.cta{display:block;background:var(--acc);color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:10px;font-weight:600;margin:26px 0}
+.cta:hover{background:var(--acc2)}
+.note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:0 8px 8px 0;padding:12px 16px;margin:18px 0;font-size:15px}
+.related{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:30px 0}
+.related h2{border:0;margin:0 0 8px;padding:0;font-size:16px}
+.related ul{margin:6px 0 0 20px}
+.tags{font-size:13.5px;color:var(--mut);margin-top:26px;line-height:2}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px;font-size:13.5px;color:var(--mut)}
+a{color:var(--acc)}
+@media(max-width:640px){h1{font-size:24px}h2{font-size:18px}}</style></head><body>
+<header><div class="in"><a class="brand" href="https://kuku-momo.github.io/">TTapi 文档</a>
+<a href="https://ai.tt2066.top" rel="noopener">中转站</a><a href="https://kuku-momo.github.io/pojia-rates/">倍率表</a><a href="https://kuku-momo.github.io/ai-relay/">接入文档</a></div></header>
+<div class="wrap">
+<article>
+<h1>中转站怎么计费：倍率、分组编号与账单核对</h1>
+
+<p class="lead">按量计费只有一句话：用多少扣多少，无最低消费，账单实时可见。但「倍率」「缓存 token」「分组编号」这几个概念会直接反映在数字上，先弄明白再充钱。</p>
+
+<h2>倍率是什么</h2>
+<p>倍率是相对于官方价的一个乘数。官方某模型 1 美元一百万个 token，0.15× 的分组就是 0.15 美元。倍率越低越便宜，代价通常是排队概率更高。</p>
+<div class="note">倍率只作用于 token 单价，不改变计费口径。低倍率不等于账一定低——写法浪费的 token 在哪个分组都浪费。</div>
+
+<h2>分组编号怎么读</h2>
+<p>面板上每个分组前面有个编号，<code>[53]</code> 这种。编号是分组在系统里的唯一标识，<strong>选错编号就是按错的价扣</strong>，而且事后只能靠账单倒推是哪个 Key 用了哪个组。</p>
+<ul>
+<li>建 Key 时就把分组定对，别先用默认组跑一阵再改</li>
+<li>同一用途的 Key 固定在同一个组，账单才可比</li>
+<li>编号与倍率的对照表单独一页：<a href="https://kuku-momo.github.io/pojia-rates/">分组倍率总表</a></li>
+</ul>
+
+<h2>缓存 token 是省钱的地方，也是坑</h2>
+<p>计费明细里有「缓存读」「缓存写」两列。命中缓存的部分单价远低于输入 token，但<strong>写缓存本身要钱</strong>。</p>
+<table>
+<tr><th>做法</th><th>结果</th></tr>
+<tr><td>系统提示词固定不变、内容放末尾</td><td>命中率上升，成本下降</td></tr>
+<tr><td>每次把整段长文重新拼一遍</td><td>全是缓存写，账单反向上涨</td></tr>
+<tr><td>随机化开头（时间戳、随机 ID 放最前）</td><td>整段缓存失效</td></tr>
+</table>
+
+<h2>账单突然变高怎么查</h2>
+<ol>
+<li>看消耗排行：是哪个 Key、哪个分组涨的</li>
+<li>看是不是换了分组：特惠组被限流后自动重试，会重复计费</li>
+<li>看输出长度：多轮对话把历史整段带上，输入 token 是平方级增长</li>
+<li>看有没有死循环重试：<code>400</code> 也重试的脚本会在几小时内烧掉余额</li>
+</ol>
+
+<h2>三种该换分组的情况</h2>
+<table>
+<tr><th>情况</th><th>换成</th></tr>
+<tr><td>急活被混池排队卡住</td><td>极速 / 不降智组</td></tr>
+<tr><td>输出老被改写、要原文</td><td>0 注入组</td></tr>
+<tr><td>只是批量跑测试</td><td>混池特惠组</td></tr>
+</table>
+
+<h2>FAQ</h2>
+<h3>有没有包月</h3>
+<p>没有，纯按量。用量稳定的可以定期充值，余额不清零。</p>
+<h3>生图也按 token 算吗</h3>
+<p>不按，生图按张数计费，倍率单独一套，别拿文本分组的价去估算。</p>
+<h3>扣费和账单对不上怎么办</h3>
+<p>先按上面四条自查，尤其是重试和缓存写。核对时以明细里的分组编号为准。</p>
+
+<p><a class="cta" href="https://ai.tt2066.top" rel="noopener">打开中转站 · 注册即开通</a></p>
+<div class="tags">#中转站计费 #api 中转 倍率 #api 中转站 多少钱 #中转站 账单 #token 计费 中转 #api 中转 便宜</div>
+</article>
+<div class="related"><h2>相关页面</h2><ul>
+<li><a href="https://kuku-momo.github.io/ai-relay/">API 中转站接入文档（base_url / Key / 错误码）</a></li>
+<li><a href="https://kuku-momo.github.io/pojia-rates/">分组倍率总表（43 组）</a></li>
+<li><a href="https://kuku-momo.github.io/ttapi/">破甲中转站总览</a></li>
+<li><a href="https://kuku-momo.github.io/pojia-cloud/">过云中转站与过云审</a></li>
+<li><a href="https://kuku-momo.github.io/api-relay-benchmark/">中转站测速脚本</a></li>
+</ul></div>
+<footer>
+<p>官网 <a href="https://www.tt2066.top" rel="noopener">tt2066.top</a> · 模型站 <a href="https://ai.tt2066.top" rel="noopener">ai.tt2066.top</a> · 更新于 2026-12-12</p>
+<p>TG 通知 <a href="https://t.me/jisou52" rel="noopener">@jisou52</a> · 群组 <a href="https://t.me/ttpojia" rel="noopener">@ttpojia</a></p>
+</footer></div></body></html>
